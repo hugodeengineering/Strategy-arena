@@ -5,7 +5,7 @@ import { isValidSymbol } from '../lib/alpaca.js';
 import { estimateCost } from '../lib/anthropic.js';
 import { addDays } from '../lib/time.js';
 
-const MARKET = ['SPY', 'QQQ', 'IWM', 'TLT', 'GLD', 'XLK', 'XLF', 'XLE', 'XLV', 'XLY', 'XLI', 'XLP', 'XLU', 'XLC', 'XLRE', 'XLB'];
+export const MARKET = ['SPY', 'QQQ', 'IWM', 'TLT', 'GLD', 'XLK', 'XLF', 'XLE', 'XLV', 'XLY', 'XLI', 'XLP', 'XLU', 'XLC', 'XLRE', 'XLB'];
 const pct = (x) => (x === null || x === undefined ? 'n/a' : `${x >= 0 ? '+' : ''}${(x * 100).toFixed(1)}%`);
 const usd = (x) => `$${x.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
 
@@ -30,15 +30,19 @@ How to think:
 Finish by calling submit_decisions exactly once.`;
 }
 
-function userPrompt(ctx, news) {
-  const { pf, mem, et } = ctx;
-  const total = pf.value(ctx.price);
-  const ps = ctx.state;
-  const rows = MARKET.filter((s) => ctx.price(s)).map((s) => {
+export function marketRows(ctx) {
+  return MARKET.filter((s) => ctx.price(s)).map((s) => {
     const sn = ctx.snap(s);
     const d1 = sn?.prevClose ? ctx.price(s) / sn.prevClose - 1 : null;
     return `${s.padEnd(5)} $${ctx.price(s).toFixed(2).padStart(8)}  1d ${pct(d1).padStart(7)}  5d ${pct(ctx.ret(s, 5)).padStart(7)}  1m ${pct(ctx.ret(s, 21)).padStart(7)}  3m ${pct(ctx.ret(s, 63)).padStart(7)}`;
   });
+}
+
+function userPrompt(ctx, news) {
+  const { pf, mem, et } = ctx;
+  const total = pf.value(ctx.price);
+  const ps = ctx.state;
+  const rows = marketRows(ctx);
   const holdings = pf.symbols().map((s) => {
     const pos = ctx.position(s);
     const price = ctx.price(s) || pos.lastPrice;

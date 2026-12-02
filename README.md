@@ -1,6 +1,6 @@
 # Strategy Arena
 
-An educational simulator where **nine investing personalities** each get **$1,000 every two weeks** and trade on **real market data**. They all start on the same day with $0, so the comparison is fair. Past price history is used only to help them decide what to do today.
+An educational simulator where **ten investing personalities** each get **$1,000 every two weeks** and trade on **real market data**. They all start on the same day with $0, so the comparison is fair. Past price history is used only to help them decide what to do today.
 
 It runs by itself on GitHub's servers (free). You open a dashboard on your phone or laptop whenever you want to see how they're doing.
 
@@ -15,6 +15,7 @@ It runs by itself on GitHub's servers (free). You open a dashboard on your phone
 | **The Dart-Throwing Monkey** | 5 random S&P 500 stocks per deposit. | Skill vs. luck. |
 | **Emotional Emma** | Chases hype, sells winners early, panic-sells dips, buys back higher. | Behavioral finance mistakes. |
 | **The AI Analyst** | Once a day, Claude reads the headlines, runs a few web searches, reviews each holding against the thesis it wrote when it bought it, and submits trades with a written thesis and invalidation. | Can reasoning about public news beat the index, after its API costs? |
+| **The MVP** | Best of all worlds: 60% low-cost index core (VTI/VXUS) + 40% satellite run by Claude, which sees every signal the other bots use (news, web search, congressional trades, Berkshire's 13F, momentum, quality discounts, 200-day trend). Discipline rules: max 10 positions, 10% per stock, no selling within 7 days unless down 15%. | Does combining everything beat the plain index? |
 
 The dashboard shows, for each bot: portfolio value, all-time and last-2-weeks winnings or losses, today's change, cash, every holding, every trade with the bot's reason for it, and its "notes" (what it's thinking). It refreshes itself every minute.
 
@@ -46,7 +47,7 @@ The AI Analyst calls Claude through the Anthropic API, which is pay-as-you-go (s
 3. **Settings → API Keys → Create Key**, and copy it.
 4. Optional but smart: set a monthly spend limit in the console as a second safety net.
 
-Expected cost with the default model (`claude-opus-5-5`, 4 web searches/day) is roughly **$0.15–0.30 per trading day, about $3–6/month**. The bot also enforces its own cap (`analyst.monthlyBudgetUsd`, default $10) and stops calling the API once it's reached. Switch `analyst.model` in `config.json` to `claude-sonnet-5-5` (about half the cost) or `claude-haiku-5-5` (pennies) if you like. Without a key, the Analyst just holds its deposits in cash.
+The AI Analyst and the MVP each call Claude once per trading day. Expected cost per bot with the default model (`claude-opus-5-5`, 4 web searches/day) is roughly **$0.15–0.30 per trading day, about $3–6/month**. Each bot also enforces its own cap (`analyst.monthlyBudgetUsd` and `mvp.monthlyBudgetUsd`, default $10 each) and stops calling the API once it's reached. Switch `analyst.model` in `config.json` to `claude-sonnet-5-5` (about half the cost) or `claude-haiku-5-5` (pennies) if you like. Without a key, the Analyst holds its deposits in cash and the MVP runs only its index core.
 
 ### 3. Put the project on GitHub
 1. Create a GitHub account if you don't have one: https://github.com/signup

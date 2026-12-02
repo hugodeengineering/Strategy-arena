@@ -32,8 +32,10 @@
     return el;
   };
   const cssVar = (name) => getComputedStyle(document.querySelector('.viz-root')).getPropertyValue(name).trim();
-  const colorOf = (id) => `var(${COLORS[state.meta.order.indexOf(id) % COLORS.length]})`;
-  const isDashed = (id) => state.meta.order.indexOf(id) >= 8;
+  // Series 9 and 10 share the neutral ink: one dashed, one solid.
+  const colorVar = (id) => COLORS[Math.min(state.meta.order.indexOf(id), 8)];
+  const colorOf = (id) => `var(${colorVar(id)})`;
+  const isDashed = (id) => state.meta.order.indexOf(id) === 8;
   const money = (x, cents = Math.abs(x) < 1000) =>
     (x < 0 ? '-' : '') + '$' + Math.abs(x).toLocaleString('en-US', { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 });
   const signedMoney = (x) => (x > 0 ? '+' : x < 0 ? '−' : '') + money(Math.abs(x), true);
@@ -246,7 +248,7 @@
       tipTitle: (l) => l,
       series: ps.map((p) => {
         const by = Object.fromEntries(p.history.map((x) => [x.d, x.c ? (x.v - x.c) / x.c : null]));
-        return { name: p.info.short, colorValue: cssVar(COLORS[state.meta.order.indexOf(p.id)]), dashed: isDashed(p.id), values: dates.map((d) => by[d] ?? null) };
+        return { name: p.info.short, colorValue: cssVar(colorVar(p.id)), dashed: isDashed(p.id), values: dates.map((d) => by[d] ?? null) };
       }),
       format: (v, axis) => (axis ? `${(v * 100).toFixed(1)}%` : pct(v)),
       includeZero: true,
@@ -305,7 +307,7 @@
     const range = ui.range[id] || 'all';
     const seg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Chart range' },
       ['today', 'all'].map((r) => h('button', { 'aria-pressed': String(range === r), onclick: () => { ui.range[id] = r; render(); } }, r === 'today' ? 'Today' : 'All time')));
-    const seriesColor = cssVar(COLORS[state.meta.order.indexOf(id)]);
+    const seriesColor = cssVar(colorVar(id));
     let chart;
     let dataRows;
     if (range === 'today') {
@@ -359,7 +361,7 @@
     if (id === 'buffett' && d.filing) {
       return h('span', { class: 'badge' }, `13F filed ${shortDate(d.filing.filingDate)} · quarter ending ${shortDate(d.filing.reportDate)}`);
     }
-    if (id === 'analyst' && d.model) {
+    if ((id === 'analyst' || id === 'mvp') && d.model) {
       const name = d.model.replace(/^claude-/, 'Claude ').replace(/-(\d+)-(\d+)$/, ' $1.$2').replace(/\b(opus|sonnet|haiku)\b/, (m) => m[0].toUpperCase() + m.slice(1));
       return h('span', { class: 'badge' }, `${name} · API spend $${d.spendMonth.toFixed(2)} this month (budget $${d.budget})`);
     }
@@ -383,7 +385,7 @@
             h('td', { class: 'muted' }, x.traded ? shortDate(x.traded) : ''), h('td', { class: 'muted' }, x.disclosed ? shortDate(x.disclosed) : ''), h('td', null, x.action))))))
           : h('div', { class: 'empty' }, 'No disclosures yet. Checks once a day while the market is open.'));
     }
-    if (id === 'analyst') return analystPanel(p, d);
+    if (id === 'analyst' || id === 'mvp') return analystPanel(p, d);
     if (id === 'buffett' && d.targets?.length) {
       return h('div', { class: 'card', style: 'margin-top:16px' }, h('h3', null, "Berkshire's portfolio (target weights)"),
         h('div', { class: 'table-wrap' }, h('table', null,
@@ -404,11 +406,15 @@
     const theses = Object.entries(d.theses || {}).filter(([s]) => p.positions[s]);
     const review = Object.fromEntries((d.reviews || []).map((r) => [String(r.symbol).toUpperCase(), r.note]));
     return h('div', { class: 'grid', style: 'margin-top:16px' },
+      d.split ? h('div', { class: 'tiles', style: 'margin:0' },
+        tile(`Index core (target ${d.split.coreTarget * 100}%)`, money(d.split.core, false), 'VTI + VXUS, managed by the engine'),
+        tile(`AI satellite (target ${100 - d.split.coreTarget * 100}%)`, money(d.split.satellite, false), 'Stocks picked by Claude'),
+        tile('Cash', money(d.split.cash, false), 'Waiting for the next decision')) : null,
       h('div', { class: 'card' }, h('h3', null, v ? `Market view · ${shortDate(v.date)}` : 'Market view'),
         v ? h('div', null, h('div', { class: 'view-box' }, v.view),
           h('p', { class: 'muted', style: 'font-size:13px;margin:8px 0 0' }, `Decision: ${v.did || 'no trades'} · ${v.searches} web search${v.searches === 1 ? '' : 'es'} · cost ~$${(v.cost || 0).toFixed(2)}`,
             v.skipped?.length ? ` · skipped by rules: ${v.skipped.join('; ')}` : ''))
-          : h('div', { class: 'empty' }, 'No analysis yet. It decides once a day, about 30 minutes after the market opens.')),
+          : h('div', { class: 'empty' }, `No analysis yet. It decides once a day, about ${p.id === 'mvp' ? 45 : 30} minutes after the market opens.`)),
       theses.length ? h('div', { class: 'card' }, h('h3', null, 'Why it owns what it owns'),
         h('div', { class: 'table-wrap' }, h('table', { class: 'thesis' },
           h('thead', null, h('tr', null, ['Stock', 'Bought', 'Thesis', "What would prove it wrong", 'Latest review'].map((c) => h('th', null, c)))),

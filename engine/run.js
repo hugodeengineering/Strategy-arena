@@ -21,8 +21,9 @@ import buffett from './profiles/buffett.js';
 import dart from './profiles/dart.js';
 import emotional from './profiles/emotional.js';
 import analyst from './profiles/ai-analyst.js';
+import mvp from './profiles/mvp.js';
 
-export const PROFILES = [indexFund, bookworm, dayTrader, copycat, tech, buffett, dart, emotional, analyst];
+export const PROFILES = [indexFund, bookworm, dayTrader, copycat, tech, buffett, dart, emotional, analyst, mvp];
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8'));
@@ -162,7 +163,7 @@ export async function runOnce(now = new Date()) {
     const before = ps.tradeCount;
     ps.onceKeys ||= {};
     const ctx = {
-      now, et, market, cfg, provider, pf, mem: ps.mem, sp500, state: ps,
+      now, et, market, cfg, provider, pf, mem: ps.mem, sp500, state: ps, peers: state.profiles,
       price, snap: (s) => snaps[s] || null, closes, ret, high, load,
       position: (s) => ps.positions[s],
       etDateOf: (iso) => etParts(new Date(iso)).date,
