@@ -3,7 +3,8 @@
   'use strict';
   const DATA_URL = 'data/state.json';
   const REFRESH_MS = 60_000;
-  const COLORS = ['--s1', '--s2', '--s3', '--s4', '--s5', '--s6', '--s7', '--s8'];
+  // 8 categorical hues; a 9th series uses a neutral ink with a dashed line (secondary encoding), never a generated hue.
+  const COLORS = ['--s1', '--s2', '--s3', '--s4', '--s5', '--s6', '--s7', '--s8', '--s9'];
 
   let state = null;
   let route = (location.hash || '#overview').slice(1);
@@ -32,6 +33,7 @@
   };
   const cssVar = (name) => getComputedStyle(document.querySelector('.viz-root')).getPropertyValue(name).trim();
   const colorOf = (id) => `var(${COLORS[state.meta.order.indexOf(id) % COLORS.length]})`;
+  const isDashed = (id) => state.meta.order.indexOf(id) >= 8;
   const money = (x, cents = Math.abs(x) < 1000) =>
     (x < 0 ? '-' : '') + '$' + Math.abs(x).toLocaleString('en-US', { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 });
   const signedMoney = (x) => (x > 0 ? '+' : x < 0 ? '−' : '') + money(Math.abs(x), true);
@@ -195,7 +197,7 @@
     const daysToDeposit = Math.max(0, Math.round((new Date(meta.nextDepositDate + 'T12:00:00') - new Date(today + 'T12:00:00')) / 86400000));
     const day = profiles()[0]?.stats?.daysRunning || 1;
     document.getElementById('subtitle').textContent =
-      `Eight investing personalities. $${meta.depositAmount.toLocaleString()} every ${meta.depositEveryDays} days each. Real market data. Started ${shortDate(meta.startDate)}.`;
+      `${['Zero','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve'][meta.order.length] || meta.order.length} investing personalities. $${meta.depositAmount.toLocaleString()} every ${meta.depositEveryDays} days each. Real market data. Started ${shortDate(meta.startDate)}.`;
     document.getElementById('status').replaceChildren(
       h('span', { class: 'pill' }, h('span', { class: 'dot' + (open ? ' open' : '') }), open ? 'Market open' : 'Market closed'),
       h('span', { class: 'pill', title: meta.lastRun }, `Updated ${ago(meta.lastRun)}`),
@@ -213,7 +215,7 @@
     document.getElementById('tabs').replaceChildren(
       mk('overview', 'Overview'),
       ...profiles().map((p) => mk(p.id, p.info?.short || p.id, {
-        key: h('span', { class: 'key', style: `background:${colorOf(p.id)}` }),
+        key: h('span', { class: 'key' + (isDashed(p.id) ? ' dashed' : ''), style: `background:${colorOf(p.id)}` }),
         chg: p.contributed ? h('span', { class: 'chg ' + tone(p.stats.plPct) }, pct(p.stats.plPct, 1)) : null,
       })),
     );
@@ -244,20 +246,20 @@
       tipTitle: (l) => l,
       series: ps.map((p) => {
         const by = Object.fromEntries(p.history.map((x) => [x.d, x.c ? (x.v - x.c) / x.c : null]));
-        return { name: p.info.short, colorValue: cssVar(COLORS[state.meta.order.indexOf(p.id)]), values: dates.map((d) => by[d] ?? null) };
+        return { name: p.info.short, colorValue: cssVar(COLORS[state.meta.order.indexOf(p.id)]), dashed: isDashed(p.id), values: dates.map((d) => by[d] ?? null) };
       }),
       format: (v, axis) => (axis ? `${(v * 100).toFixed(1)}%` : pct(v)),
       includeZero: true,
       height: 300,
     });
-    const legend = h('div', { class: 'legend' }, ps.map((p) => h('span', null, h('i', { style: `border-top-color:${colorOf(p.id)}` }), p.info.short)));
+    const legend = h('div', { class: 'legend' }, ps.map((p) => h('span', null, h('i', { class: isDashed(p.id) ? 'dashed' : null, style: `border-top-color:${colorOf(p.id)}` }), p.info.short)));
 
     const board = h('table', null,
       h('thead', null, h('tr', null, h('th', null, '#'), h('th', null, 'Bot'), h('th', { class: 'num' }, 'Value'), h('th', { class: 'num' }, 'Put in'),
         h('th', { class: 'num' }, 'All-time P/L'), h('th', { class: 'num' }, 'Last 2 weeks'), h('th', { class: 'num' }, 'Today'), h('th', { class: 'num' }, 'Trades'))),
       h('tbody', null, ranked.map((p, i) => h('tr', { class: 'rowlink', onclick: () => { location.hash = p.id; } },
         h('td', { class: 'num muted' }, i + 1),
-        h('td', null, h('span', { class: 'key', style: `display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:8px;vertical-align:middle;background:${colorOf(p.id)}` }),
+        h('td', null, h('span', { class: 'key' + (isDashed(p.id) ? ' dashed' : ''), style: `display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:8px;vertical-align:middle;background:${colorOf(p.id)}` }),
           h('strong', null, p.info.name), h('div', { class: 'muted', style: 'font-size:12px' }, p.info.tagline)),
         h('td', { class: 'num' }, money(p.stats.value, false)),
         h('td', { class: 'num muted' }, money(p.contributed, false)),
@@ -289,7 +291,7 @@
     const d = p.display || {};
 
     const head = h('div', { class: 'profile-head' },
-      h('div', null, h('h2', null, h('span', { class: 'key', style: `background:${color}` }), p.info.name), h('p', { class: 'sub', style: 'margin:0' }, p.info.tagline)),
+      h('div', null, h('h2', null, h('span', { class: 'key' + (isDashed(id) ? ' dashed' : ''), style: `background:${color}` }), p.info.name), h('p', { class: 'sub', style: 'margin:0' }, p.info.tagline)),
       headBadge(id, d));
 
     const tiles = h('div', { class: 'tiles' },
@@ -357,6 +359,10 @@
     if (id === 'buffett' && d.filing) {
       return h('span', { class: 'badge' }, `13F filed ${shortDate(d.filing.filingDate)} · quarter ending ${shortDate(d.filing.reportDate)}`);
     }
+    if (id === 'analyst' && d.model) {
+      const name = d.model.replace(/^claude-/, 'Claude ').replace(/-(\d+)-(\d+)$/, ' $1.$2').replace(/\b(opus|sonnet|haiku)\b/, (m) => m[0].toUpperCase() + m.slice(1));
+      return h('span', { class: 'badge' }, `${name} · API spend $${d.spendMonth.toFixed(2)} this month (budget $${d.budget})`);
+    }
     if (id === 'daytrader' && d.totals) {
       const n = d.totals.wins + d.totals.losses;
       return h('span', { class: 'badge' }, n ? `Win rate ${(d.winRate * 100).toFixed(0)}% over ${n} round trips` : 'No round trips yet');
@@ -377,6 +383,7 @@
             h('td', { class: 'muted' }, x.traded ? shortDate(x.traded) : ''), h('td', { class: 'muted' }, x.disclosed ? shortDate(x.disclosed) : ''), h('td', null, x.action))))))
           : h('div', { class: 'empty' }, 'No disclosures yet. Checks once a day while the market is open.'));
     }
+    if (id === 'analyst') return analystPanel(p, d);
     if (id === 'buffett' && d.targets?.length) {
       return h('div', { class: 'card', style: 'margin-top:16px' }, h('h3', null, "Berkshire's portfolio (target weights)"),
         h('div', { class: 'table-wrap' }, h('table', null,
@@ -390,6 +397,33 @@
         tile('Slippage paid (est.)', money(p.trades.filter((t) => t.side !== 'DIV').reduce((sum, t) => sum + t.amount, 0) * 0.0005, true), 'All-time cost of trading so much'));
     }
     return null;
+  }
+
+  function analystPanel(p, d) {
+    const v = d.view;
+    const theses = Object.entries(d.theses || {}).filter(([s]) => p.positions[s]);
+    const review = Object.fromEntries((d.reviews || []).map((r) => [String(r.symbol).toUpperCase(), r.note]));
+    return h('div', { class: 'grid', style: 'margin-top:16px' },
+      h('div', { class: 'card' }, h('h3', null, v ? `Market view · ${shortDate(v.date)}` : 'Market view'),
+        v ? h('div', null, h('div', { class: 'view-box' }, v.view),
+          h('p', { class: 'muted', style: 'font-size:13px;margin:8px 0 0' }, `Decision: ${v.did || 'no trades'} · ${v.searches} web search${v.searches === 1 ? '' : 'es'} · cost ~$${(v.cost || 0).toFixed(2)}`,
+            v.skipped?.length ? ` · skipped by rules: ${v.skipped.join('; ')}` : ''))
+          : h('div', { class: 'empty' }, 'No analysis yet. It decides once a day, about 30 minutes after the market opens.')),
+      theses.length ? h('div', { class: 'card' }, h('h3', null, 'Why it owns what it owns'),
+        h('div', { class: 'table-wrap' }, h('table', { class: 'thesis' },
+          h('thead', null, h('tr', null, ['Stock', 'Bought', 'Thesis', "What would prove it wrong", 'Latest review'].map((c) => h('th', null, c)))),
+          h('tbody', null, theses.map(([s, t]) => h('tr', null,
+            h('td', null, h('strong', null, s), h('div', { class: 'conf' }, t.confidence)),
+            h('td', { class: 'muted', style: 'white-space:nowrap' }, shortDate(t.date)),
+            h('td', { style: 'min-width:220px' }, t.thesis),
+            h('td', { class: 'muted', style: 'min-width:160px' }, t.invalidation || '—'),
+            h('td', { class: 'muted', style: 'min-width:160px' }, review[s] || '—'))))))) : null,
+      (d.journal || []).length > 1 ? h('div', { class: 'card' }, h('h3', null, 'Journal'),
+        h('div', { class: 'table-wrap' }, h('table', null,
+          h('thead', null, h('tr', null, h('th', null, 'Date'), h('th', null, 'Market view'), h('th', null, 'Did'), h('th', { class: 'num' }, 'Cost'))),
+          h('tbody', null, d.journal.map((j) => h('tr', null, h('td', { class: 'muted', style: 'white-space:nowrap' }, shortDate(j.date)),
+            h('td', { class: 'reason' }, j.view), h('td', { style: 'font-size:13px' }, j.did || 'nothing'), h('td', { class: 'num muted' }, `$${(j.cost || 0).toFixed(2)}`)))))),
+        h('p', { class: 'muted', style: 'font-size:13px;margin:10px 0 0' }, `Total API spend so far: $${(d.spendTotal || 0).toFixed(2)}. That is a real cost the other bots don't have.`)) : null);
   }
 
   function holdingsCard(p) {

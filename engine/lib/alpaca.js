@@ -115,3 +115,16 @@ export async function getCorporateActions(symbols, start, end) {
   }
   return events;
 }
+
+/** Recent news headlines (Benzinga via Alpaca). symbols optional. */
+export async function getNews({ symbols = [], start, limit = 50 } = {}) {
+  const qs = new URLSearchParams({ limit: String(Math.min(50, limit)), sort: 'desc' });
+  if (start) qs.set('start', start);
+  const syms = symbols.filter(isValidSymbol);
+  if (syms.length) qs.set('symbols', syms.join(','));
+  const res = await fetchWithRetry(`${DATA}/v1beta1/news?${qs}`, { headers: headers() });
+  return (res.news || []).map((n) => ({
+    time: n.created_at, headline: n.headline, summary: (n.summary || '').slice(0, 240),
+    symbols: n.symbols || [], source: n.source || '',
+  }));
+}

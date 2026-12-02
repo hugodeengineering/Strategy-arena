@@ -1,11 +1,11 @@
 import { sleep } from './time.js';
 
 /** fetch JSON/text with retries on rate limits and server errors. */
-export async function fetchWithRetry(url, opts = {}, { tries = 4, as = 'json' } = {}) {
+export async function fetchWithRetry(url, opts = {}, { tries = 4, as = 'json', timeoutMs = 30000 } = {}) {
   let lastErr;
   for (let i = 0; i < tries; i++) {
     try {
-      const res = await fetch(url, { ...opts, signal: AbortSignal.timeout(30000) });
+      const res = await fetch(url, { ...opts, signal: AbortSignal.timeout(timeoutMs) });
       if (res.status === 429 || res.status >= 500) {
         lastErr = new Error(`HTTP ${res.status} for ${redact(url)}`);
         await sleep(1500 * 2 ** i);

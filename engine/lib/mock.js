@@ -172,3 +172,29 @@ export function holdings(accession) {
   const total = Object.values(w).reduce((s, x) => s + x, 0);
   return Object.entries(w).filter(([, v]) => v > 0).map(([ticker, v]) => ({ cusip: ticker, name: ticker, ticker, value: v, weight: v / total }));
 }
+
+// ---- News + a fake analyst (so the AI bot can be tested without an API key) ----
+const NEWS_TICKERS = ['NVDA', 'AAPL', 'MSFT', 'AMZN', 'TSLA', 'JPM', 'XOM', 'LLY', 'COST', 'AVGO', 'UNH', 'NFLX'];
+export function news(now, { symbols = [] } = {}) {
+  const d = etParts(now).date;
+  const rng = makeRng('news:' + d + symbols.join());
+  const pool = symbols.length ? symbols : NEWS_TICKERS;
+  return Array.from({ length: 12 }, (_, i) => {
+    const s = pool[Math.floor(rng() * pool.length)];
+    const verb = rng() < 0.5 ? 'beats estimates, raises guidance' : 'shares slide after analyst downgrade';
+    return { time: `${d}T1${i % 10}:00:00Z`, headline: `${s} ${verb}`, summary: 'Mock headline for offline testing.', symbols: [s], source: 'mock' };
+  });
+}
+export function analyst(now, req) {
+  const tickers = [...new Set([...req.user.matchAll(/\(([A-Z.]+)[,)]/g)].map((m) => m[1]))];
+  const cash = Number((req.user.match(/Cash \$([\d,]+)/) || [0, '0'])[1].replace(/,/g, ''));
+  const rng = makeRng('ai:' + etParts(now).date);
+  const picks = tickers.sort(() => rng() - 0.5).slice(0, 2);
+  const held = [...req.user.matchAll(/^- ([A-Z.]+): \$[\d,]+ \([\d.]+% of portfolio\), ([+-][\d.]+)%/gm)].map((m) => ({ s: m[1], g: Number(m[2]) }));
+  const trades = [
+    ...held.filter((h) => h.g < -6).map((h) => ({ action: 'sell', symbol: h.s, sell_fraction: 1, thesis: `${h.s} is down ${h.g}% and the thesis looks broken.`, confidence: 'medium' })),
+    ...(cash > 100 ? picks.map((s) => ({ action: 'buy', symbol: s, amount_usd: cash * 0.35, thesis: `Positive news flow on ${s}.`, invalidation: 'Guidance cut', confidence: 'low' })) : []),
+  ];
+  return { decision: { market_view: 'Mock analyst: markets mixed, staying selective.', trades, holding_reviews: held.map((h) => ({ symbol: h.s, note: 'Thesis intact (mock).' })) },
+    usage: { input: 0, output: 0, searches: 0, requests: 1 }, text: '' };
+}

@@ -3,6 +3,7 @@ import * as alpaca from './alpaca.js';
 import * as congress from './congress.js';
 import * as sec from './sec13f.js';
 import * as mock from './mock.js';
+import { runAnalyst } from './anthropic.js';
 
 export function makeProvider(now) {
   if (process.env.MOCK) {
@@ -17,6 +18,8 @@ export function makeProvider(now) {
       congressTopMembers: async (n) => mock.topMembers(n),
       latest13F: async () => mock.latestFiling(now),
       holdings13F: async (_cik, acc) => mock.holdings(acc),
+      news: async (opts) => mock.news(now, opts),
+      analyst: async (req) => mock.analyst(now, req),
     };
   }
   return {
@@ -30,5 +33,7 @@ export function makeProvider(now) {
     congressTopMembers: congress.getTopMembers,
     latest13F: sec.getLatestFilingInfo,
     holdings13F: sec.getHoldings,
+    news: alpaca.getNews,
+    analyst: runAnalyst,
   };
 }

@@ -1,6 +1,6 @@
 # Strategy Arena
 
-An educational simulator where **eight investing personalities** each get **$1,000 every two weeks** and trade on **real market data**. They all start on the same day with $0, so the comparison is fair. Past price history is used only to help them decide what to do today.
+An educational simulator where **nine investing personalities** each get **$1,000 every two weeks** and trade on **real market data**. They all start on the same day with $0, so the comparison is fair. Past price history is used only to help them decide what to do today.
 
 It runs by itself on GitHub's servers (free). You open a dashboard on your phone or laptop whenever you want to see how they're doing.
 
@@ -14,6 +14,7 @@ It runs by itself on GitHub's servers (free). You open a dashboard on your phone
 | **The Buffett Shadow** | Copies Berkshire Hathaway's latest 13F filing weights. | Copying a great investor, months late. |
 | **The Dart-Throwing Monkey** | 5 random S&P 500 stocks per deposit. | Skill vs. luck. |
 | **Emotional Emma** | Chases hype, sells winners early, panic-sells dips, buys back higher. | Behavioral finance mistakes. |
+| **The AI Analyst** | Once a day, Claude reads the headlines, runs a few web searches, reviews each holding against the thesis it wrote when it bought it, and submits trades with a written thesis and invalidation. | Can reasoning about public news beat the index, after its API costs? |
 
 The dashboard shows, for each bot: portfolio value, all-time and last-2-weeks winnings or losses, today's change, cash, every holding, every trade with the bot's reason for it, and its "notes" (what it's thinking). It refreshes itself every minute.
 
@@ -37,6 +38,16 @@ Bargo provides congressional trade disclosures. It works without a key, but keyl
 1. Go to **https://www.bargo.ai/free-apis/dash** and sign up.
 2. Copy your API key.
 
+### 2b. Get an Anthropic API key (for the AI Analyst, paid but cheap)
+The AI Analyst calls Claude through the Anthropic API, which is pay-as-you-go (separate from a Claude.ai subscription).
+
+1. Go to **https://console.anthropic.com** and sign up.
+2. **Settings → Billing**: add a small amount of credit (e.g. $10).
+3. **Settings → API Keys → Create Key**, and copy it.
+4. Optional but smart: set a monthly spend limit in the console as a second safety net.
+
+Expected cost with the default model (`claude-opus-5-5`, 4 web searches/day) is roughly **$0.15–0.30 per trading day, about $3–6/month**. The bot also enforces its own cap (`analyst.monthlyBudgetUsd`, default $10) and stops calling the API once it's reached. Switch `analyst.model` in `config.json` to `claude-sonnet-5-5` (about half the cost) or `claude-haiku-5-5` (pennies) if you like. Without a key, the Analyst just holds its deposits in cash.
+
 ### 3. Put the project on GitHub
 1. Create a GitHub account if you don't have one: https://github.com/signup
 2. Create a **new public repository** (e.g. `strategy-arena`). Public is needed for free GitHub Pages and unlimited free Actions minutes. Your keys stay private (they're stored as secrets, never in the code).
@@ -57,6 +68,7 @@ In your repo: **Settings → Secrets and variables → Actions → New repositor
 | `APCA_API_KEY_ID` | your Alpaca key |
 | `APCA_API_SECRET_KEY` | your Alpaca secret |
 | `BARGO_API_KEY` | your Bargo key (optional) |
+| `ANTHROPIC_API_KEY` | your Anthropic key (for the AI Analyst) |
 | `SEC_USER_AGENT` | `Strategy Arena your-email@example.com` (the SEC asks automated tools to identify themselves) |
 
 ### 5. Turn on the dashboard
@@ -114,6 +126,7 @@ Delete `docs/data/state.json` and push. The next run starts a new Day 1.
 - **Taxes are ignored.** In reality the Day Trader and Emotional Emma would also owe short-term capital gains tax on profitable trades, and the buy-and-hold bots would owe almost nothing.
 - **The Day Trader checks every ~15 minutes**, and GitHub's schedule can be delayed a few minutes under load. Real day traders react in seconds. It also ignores the pattern-day-trader rule.
 - **Congress data** comes from STOCK Act filings, which can be up to 45 days late. Nancy Pelosi only trades a few times a year, so the Copycat also follows the most active traders. Rows without a plain stock ticker (options, funds, bonds) are skipped.
+- **The AI Analyst** can only use information available today (its training data ends before the race, and it gets live news and search results), so there's no look-ahead. Its daily API cost is shown on its tab but isn't deducted from its portfolio. Headlines and web pages are treated as untrusted text, and the engine enforces every rule no matter what the model says.
 - **The 13F** shows Berkshire's US stock holdings only, as of the end of the previous quarter.
 - **Results over weeks are mostly noise.** It takes years before differences between strategies become meaningful. That's a lesson too.
 

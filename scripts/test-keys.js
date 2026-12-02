@@ -3,6 +3,7 @@
 import * as alpaca from '../engine/lib/alpaca.js';
 import * as congress from '../engine/lib/congress.js';
 import * as sec from '../engine/lib/sec13f.js';
+import { runAnalyst } from '../engine/lib/anthropic.js';
 
 const ok = (m) => console.log('  ✔', m);
 const bad = (m) => console.log('  ✘', m);
@@ -18,6 +19,21 @@ try {
   const b = await alpaca.getDailyBars(['SPY'], start);
   ok(`Daily history: ${b.SPY?.length || 0} SPY bars since ${start}`);
 } catch (e) { failed++; bad(e.message); }
+
+try {
+  const n = await alpaca.getNews({ limit: 3 });
+  ok(`News feed: ${n.length} headlines, e.g. "${n[0]?.headline || 'none'}"`);
+} catch (e) { console.log('  ! News feed unavailable (the AI Analyst will rely on web search):', e.message); }
+
+console.log('Anthropic API (for the AI Analyst)');
+if (!process.env.ANTHROPIC_API_KEY) console.log('  - No ANTHROPIC_API_KEY set: the AI Analyst will hold cash until you add one.');
+else {
+  try {
+    const r = await runAnalyst({ apiKey: process.env.ANTHROPIC_API_KEY, model: 'claude-haiku-5-5', maxSearches: 0, maxRequests: 2,
+      system: 'This is a connectivity test.', user: 'Call submit_decisions with market_view "test ok" and no trades.' });
+    ok(`Connected (test reply: "${r.decision.market_view}")`);
+  } catch (e) { failed++; bad(e.message); }
+}
 
 console.log(`Congress trades via Bargo (${process.env.BARGO_API_KEY ? 'with key' : 'keyless'})`);
 try {
