@@ -1,0 +1,16 @@
+{
+  "title": "Strategy Arena",
+  "depositAmount": 1000,
+  "depositEveryDays": 14,
+  "slippageBps": 5,
+  "maxTradesKeptPerProfile": 1500,
+  "congress": {
+    "alwaysFollow": ["Pelosi"],
+    "alsoFollowTopActive": 5,
+    "seedLookbackDays": 14
+  },
+  "buffett": {
+    "cik": "0001067983",
+    "minWeight": 0.005
+  }
+}

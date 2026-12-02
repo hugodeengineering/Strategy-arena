@@ -1,0 +1,15 @@
+{
+  "name": "strategy-arena",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Educational simulator: eight investing personalities trade on real market data with $1,000 every two weeks.",
+  "engines": { "node": ">=20.6" },
+  "scripts": {
+    "demo": "node scripts/demo.js",
+    "test-keys": "node --env-file=.env scripts/test-keys.js",
+    "simulate": "node scripts/simulate.js 90 /tmp/arena-sim/state.json && node scripts/check.js /tmp/arena-sim/state.json",
+    "check": "node scripts/check.js docs/data/state.json",
+    "serve": "npx --yes serve docs"
+  }
+}

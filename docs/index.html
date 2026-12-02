@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Strategy Arena: investing personalities, real market data</title>
+  <meta name="description" content="Eight investing personalities each get $1,000 every two weeks and trade on real market data.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="viz-root">
+    <header class="top">
+      <div class="brand">
+        <h1>Strategy Arena</h1>
+        <p class="sub" id="subtitle">Eight investing personalities. $1,000 every two weeks. Real market data.</p>
+      </div>
+      <div class="status" id="status" aria-live="polite"></div>
+    </header>
+    <nav class="tabs" id="tabs" role="tablist" aria-label="Profiles"></nav>
+    <main id="view" class="view"></main>
+    <footer class="foot">
+      <p><strong>Educational simulation with paper money.</strong> Not investment advice. Prices are real; trades are simulated with fractional shares and a 0.05% slippage cost per fill. Taxes are ignored.</p>
+      <p>Data: <a href="https://alpaca.markets/" rel="noopener">Alpaca</a> (prices, splits, dividends) ·
+        <a href="https://www.sec.gov/edgar" rel="noopener">SEC EDGAR</a> (13F filings) ·
+        <a href="https://www.bargo.ai/free-apis/congress" rel="noopener">Bargo</a> (congressional trades) ·
+        <a href="https://www.openfigi.com/" rel="noopener">OpenFIGI</a> (CUSIP lookup)</p>
+    </footer>
+  </div>
+  <div class="tooltip" id="tooltip" role="status" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>
