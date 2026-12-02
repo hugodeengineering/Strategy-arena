@@ -34,6 +34,7 @@ export class Portfolio {
   }
 
   #record(t) {
+    this.s.slippagePaid = Math.round(((this.s.slippagePaid || 0) + t.amount * this.slip) * 100) / 100;
     this.s.tradeCount = (this.s.tradeCount || 0) + 1;
     this.s.trades.unshift({ id: this.s.tradeCount, ts: this.now.toISOString(), ...t });
     if (this.s.trades.length > this.maxTrades) this.s.trades.length = this.maxTrades;

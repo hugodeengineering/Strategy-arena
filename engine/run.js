@@ -39,12 +39,63 @@ function loadSp500() {
   });
 }
 
+// Time-weighted return, max drawdown and annualized volatility from daily {d, v, c} history.
+// Deposits are removed from each day's change, so these measure skill, not contributions.
+function riskStats(hist) {
+  let index = 1, peak = 1, maxDD = 0;
+  const rets = [];
+  for (let i = 1; i < hist.length; i++) {
+    const prev = hist[i - 1], cur = hist[i];
+    if (!(prev.v > 0)) continue;
+    const r = (cur.v - (cur.c - prev.c)) / prev.v - 1;
+    index *= 1 + r;
+    peak = Math.max(peak, index);
+    maxDD = Math.min(maxDD, index / peak - 1);
+    const day = new Date(cur.d + 'T12:00:00Z').getUTCDay();
+    if (day !== 0 && day !== 6) rets.push(r);
+  }
+  const mean = rets.reduce((s, x) => s + x, 0) / (rets.length || 1);
+  const sd = Math.sqrt(rets.reduce((s, x) => s + (x - mean) ** 2, 0) / Math.max(1, rets.length - 1));
+  return { twr: index - 1, maxDrawdown: maxDD, volatility: rets.length > 5 ? sd * Math.sqrt(252) : null };
+}
+
+function holdingsSnapshot(ps, date) {
+  const pos = {};
+  for (const [s, p] of Object.entries(ps.positions)) pos[s] = { shares: p.shares, value: Math.round(p.shares * (p.lastPrice || 0) * 100) / 100, cost: Math.round(p.cost * 100) / 100 };
+  return { d: date, cash: ps.cash, value: ps.stats?.value, pos };
+}
+
 function newProfileState(p, startDate) {
   return {
     id: p.id, cash: 0, contributed: 0, positions: {}, realizedPL: 0, dividends: 0,
     trades: [], tradeCount: 0, deposits: [], nextDepositDate: startDate,
     history: [], intraday: { date: null, points: [] }, notes: [], mem: {}, display: {}, errors: [], stats: {},
   };
+}
+
+// Monthly archive files (docs/data/archive/YYYY-MM.json): every trade ever made, every AI journal entry
+// (with token usage and cost), and each bot's holdings at month end. state.json only keeps recent items.
+function writeArchives(state, et) {
+  const dir = path.join(path.dirname(STATE_FILE), 'archive');
+  fs.mkdirSync(dir, { recursive: true });
+  const files = {};
+  const open = (month) => {
+    if (!files[month]) {
+      const f = path.join(dir, `${month}.json`);
+      files[month] = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : { month, trades: {}, aiJournal: {}, holdingsMonthEnd: {} };
+    }
+    return files[month];
+  };
+  for (const [id, ps] of Object.entries(state.profiles)) {
+    const fresh = ps.trades.filter((t) => t.id > (ps.archivedTradeId || 0)).sort((a, b) => a.id - b.id);
+    for (const t of fresh) (open(etParts(new Date(t.ts)).date.slice(0, 7)).trades[id] ||= []).push(t);
+    if (fresh.length) ps.archivedTradeId = fresh[fresh.length - 1].id;
+    const journal = (ps.mem?.journal || []).filter((j) => j.date > (ps.archivedJournalDate || '')).reverse();
+    for (const j of journal) (open(j.date.slice(0, 7)).aiJournal[id] ||= []).push(j);
+    if (journal.length) ps.archivedJournalDate = journal[journal.length - 1].date;
+    open(et.date.slice(0, 7)).holdingsMonthEnd[id] = holdingsSnapshot(ps, et.date);
+  }
+  for (const [month, data] of Object.entries(files)) fs.writeFileSync(path.join(dir, `${month}.json`), JSON.stringify(data));
 }
 
 export async function runOnce(now = new Date()) {
@@ -221,8 +272,14 @@ export async function runOnce(now = new Date()) {
       todayPL: r2(plOf({ v: value, c }) - plOf(prev)),
       realizedPL: r2(ps.realizedPL || 0), unrealizedPL: r2(unrealized), dividends: r2(ps.dividends || 0),
       positions: Object.keys(ps.positions).length,
+      ...riskStats(hist),
+      slippagePaid: r2(ps.slippagePaid || 0),
       daysRunning: daysBetween(meta.startDate, et.date) + 1,
     };
+    ps.holdingsDaily ||= [];
+    const snap = holdingsSnapshot(ps, et.date);
+    if (ps.holdingsDaily[0]?.d === et.date) ps.holdingsDaily[0] = snap; else ps.holdingsDaily.unshift(snap);
+    ps.holdingsDaily.length = Math.min(ps.holdingsDaily.length, 45);
     ps.info = {
       name: p.name, short: p.short, tagline: p.tagline, strategy: p.strategy, lesson: p.lesson,
     };
@@ -239,7 +296,14 @@ export async function runOnce(now = new Date()) {
   meta.mock = provider.mock;
   if (!market.isOpen) meta.closedMarkDate = et.date;
 
+  if (price('SPY')) {
+    meta.spyHistory ||= [];
+    const last = meta.spyHistory[meta.spyHistory.length - 1];
+    if (last?.d === et.date) last.c = price('SPY'); else meta.spyHistory.push({ d: et.date, c: price('SPY') });
+  }
+
   fs.mkdirSync(path.dirname(STATE_FILE), { recursive: true });
+  writeArchives(state, et, now);
   fs.writeFileSync(STATE_FILE, JSON.stringify(state));
   const board = PROFILES.map((p) => state.profiles[p.id]).sort((a, b) => b.stats.plPct - a.stats.plPct);
   console.log(`[${meta.lastRunET}] market ${market.isOpen ? 'OPEN' : 'closed'} · ` +

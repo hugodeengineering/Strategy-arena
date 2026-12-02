@@ -14,9 +14,9 @@
     "minWeight": 0.005
   },
   "analyst": {
-    "model": "claude-opus-5-5",
-    "maxSearchesPerDay": 4,
-    "monthlyBudgetUsd": 10,
+    "model": "claude-sonnet-5-5",
+    "maxSearchesPerDay": 2,
+    "monthlyBudgetUsd": 2.5,
     "decideAfterMinutesOpen": 30,
     "maxPositions": 12,
     "maxPositionPct": 0.2,
@@ -27,9 +27,9 @@
     }
   },
   "mvp": {
-    "model": "claude-opus-5-5",
-    "maxSearchesPerDay": 4,
-    "monthlyBudgetUsd": 10,
+    "model": "claude-sonnet-5-5",
+    "maxSearchesPerDay": 2,
+    "monthlyBudgetUsd": 2.5,
     "decideAfterMinutesOpen": 45
   }
 }

@@ -258,7 +258,7 @@
 
     const board = h('table', null,
       h('thead', null, h('tr', null, h('th', null, '#'), h('th', null, 'Bot'), h('th', { class: 'num' }, 'Value'), h('th', { class: 'num' }, 'Put in'),
-        h('th', { class: 'num' }, 'All-time P/L'), h('th', { class: 'num' }, 'Last 2 weeks'), h('th', { class: 'num' }, 'Today'), h('th', { class: 'num' }, 'Trades'))),
+        h('th', { class: 'num' }, 'All-time P/L'), h('th', { class: 'num', title: 'Time-weighted return: ignores the timing of deposits' }, 'TWR'), h('th', { class: 'num', title: 'Worst drop from a peak' }, 'Max drop'), h('th', { class: 'num' }, 'Last 2 weeks'), h('th', { class: 'num' }, 'Today'), h('th', { class: 'num' }, 'Trades'))),
       h('tbody', null, ranked.map((p, i) => h('tr', { class: 'rowlink', onclick: () => { location.hash = p.id; } },
         h('td', { class: 'num muted' }, i + 1),
         h('td', null, h('span', { class: 'key' + (isDashed(p.id) ? ' dashed' : ''), style: `display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:8px;vertical-align:middle;background:${colorOf(p.id)}` }),
@@ -266,6 +266,8 @@
         h('td', { class: 'num' }, money(p.stats.value, false)),
         h('td', { class: 'num muted' }, money(p.contributed, false)),
         h('td', { class: 'num' }, delta(p.stats.pl, signedMoney(p.stats.pl)), h('div', { class: tone(p.stats.plPct), style: 'font-size:12px' }, pct(p.stats.plPct))),
+        h('td', { class: 'num ' + tone(p.stats.twr || 0) }, pct(p.stats.twr || 0)),
+        h('td', { class: 'num muted' }, p.stats.maxDrawdown ? pct(p.stats.maxDrawdown, 1) : '0.0%'),
         h('td', { class: 'num' }, delta(p.stats.twoWeekPL, signedMoney(p.stats.twoWeekPL)), h('div', { class: tone(p.stats.twoWeekPct), style: 'font-size:12px' }, pct(p.stats.twoWeekPct))),
         h('td', { class: 'num' }, delta(p.stats.todayPL, signedMoney(p.stats.todayPL))),
         h('td', { class: 'num muted' }, p.tradeCount))))
@@ -276,7 +278,7 @@
         h('div', { class: 'chart-head' }, h('h3', { style: 'margin:0' }, 'All-time return on money put in')),
         chart, legend),
       h('div', { class: 'card', style: 'margin-top:16px' }, h('h3', null, 'Leaderboard'), h('div', { class: 'table-wrap' }, board),
-        h('p', { class: 'muted', style: 'font-size:13px;margin:10px 0 0' }, 'Return = (current value − money deposited) ÷ money deposited. "Last 2 weeks" excludes new deposits, so it only counts market gains and losses.')),
+        h('p', { class: 'muted', style: 'font-size:13px;margin:10px 0 0' }, 'All-time P/L % = (value − money deposited) ÷ money deposited. TWR (time-weighted return) removes the effect of deposit timing, so it is the fairest skill comparison. Max drop = worst fall from a peak. "Last 2 weeks" excludes new deposits.')),
     );
   }
 
@@ -342,7 +344,12 @@
     const errors = p.errors?.length && (Date.now() - new Date(p.errors[0].ts)) < 2 * 86400000
       ? h('div', { class: 'banner' }, h('strong', null, '⚠ Last error: '), p.errors[0].message, h('span', { class: 'muted' }, ` (${ago(p.errors[0].ts)})`)) : null;
 
-    return h('div', null, head, errors, tiles,
+    const risk = h('div', { class: 'tiles' },
+      tile('Time-weighted return', h('span', { class: tone(s.twr || 0) }, pct(s.twr || 0)), 'Return ignoring deposit timing'),
+      tile('Worst drop from peak', pct(s.maxDrawdown || 0, 1), 'How bad the worst stretch felt'),
+      tile('Volatility', s.volatility !== null && s.volatility !== undefined ? `${(s.volatility * 100).toFixed(1)}%` : '—', 'Annualized swing size'),
+      tile('Trading costs paid', money(s.slippagePaid || 0, true), `${p.tradeCount} trades so far`));
+    return h('div', null, head, errors, tiles, risk,
       h('div', { class: 'grid cols-2' }, chartCard, brain),
       extraPanel(id, p, d),
       h('div', { class: 'grid cols-2', style: 'margin-top:16px' }, holdingsCard(p), notesCard(p)),

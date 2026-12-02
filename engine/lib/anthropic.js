@@ -47,7 +47,7 @@ export async function runAnalyst({ apiKey, model, system, user, maxSearches = 4,
   let text = '';
 
   for (let i = 0; i < maxRequests; i++) {
-    const body = { model, max_tokens: 6000, system, messages, tools };
+    const body = { model, max_tokens: 3000, system, messages, tools };
     if (forced) body.tool_choice = { type: 'tool', name: 'submit_decisions' };
     const res = await fetchWithRetry(URL, {
       method: 'POST',

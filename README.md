@@ -47,7 +47,7 @@ The AI Analyst calls Claude through the Anthropic API, which is pay-as-you-go (s
 3. **Settings → API Keys → Create Key**, and copy it.
 4. Optional but smart: set a monthly spend limit in the console as a second safety net.
 
-The AI Analyst and the MVP each call Claude once per trading day. Expected cost per bot with the default model (`claude-opus-5-5`, 4 web searches/day) is roughly **$0.15–0.30 per trading day, about $3–6/month**. Each bot also enforces its own cap (`analyst.monthlyBudgetUsd` and `mvp.monthlyBudgetUsd`, default $10 each) and stops calling the API once it's reached. Switch `analyst.model` in `config.json` to `claude-sonnet-5-5` (about half the cost) or `claude-haiku-5-5` (pennies) if you like. Without a key, the Analyst holds its deposits in cash and the MVP runs only its index core.
+The AI Analyst and the MVP each call Claude once per trading day. Defaults are tuned for about **$5/month for both combined**: `claude-sonnet-5-5`, 2 web searches/day, short answers, and a hard cap of $2.50/month per bot (`analyst.monthlyBudgetUsd`, `mvp.monthlyBudgetUsd`). If a bot spends faster than the month's pace, it skips web searches that day; if it hits the cap, it holds until next month. For a smarter but pricier setup, set `model` to `claude-opus-5-5` (about 2x the cost); for pennies, `claude-haiku-5-5`. Without a key, the Analyst holds its deposits in cash and the MVP runs only its index core.
 
 ### 3. Put the project on GitHub
 1. Create a GitHub account if you don't have one: https://github.com/signup
@@ -113,6 +113,10 @@ scripts/                  demo, simulator, accounting checks, key tester
 Copy `engine/profiles/index-fund.js`, change the `id`, name, and `run(ctx)` logic, then add it to the `PROFILES` list in `engine/run.js`. Useful things inside `run(ctx)`:
 `ctx.price(sym)`, `ctx.snap(sym)` (open/high/low/VWAP/prev close), `ctx.ret(sym, days)`, `ctx.high(sym, days)`, `ctx.pf.buy(sym, dollars, price, reason)`, `ctx.pf.sell(sym, shares | 'all', price, reason)`, `ctx.once(key)` (true once per day), `ctx.note(text)`, `ctx.mem` (the bot's saved memory).
 A bot added mid-race receives all the deposits it missed at once, as cash, so reset the race (below) if you want a perfectly fair comparison.
+
+### Data for reviews
+- `docs/data/state.json`: current portfolios, daily value history, risk stats (time-weighted return, max drawdown, volatility, trading costs), 45 days of daily holdings, SPY's daily close, recent trades and AI journals.
+- `docs/data/archive/YYYY-MM.json`: the permanent record for each month: every trade with its reason, every AI journal entry (market view, decisions, skipped trades, tokens and cost), and each bot's holdings at month end.
 
 ### Resetting the race
 Delete `docs/data/state.json` and push. The next run starts a new Day 1.
