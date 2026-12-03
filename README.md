@@ -85,6 +85,18 @@ The first run creates the bots, gives each its first $1,000, and sets today as D
 
 Each run saves results to `docs/data/state.json`, which the dashboard reads. Bots only *trade* while the market is open (9:30–4:00 ET); outside those hours they just wait.
 
+### 7. Make the timing reliable (recommended)
+GitHub's built-in scheduler is "best effort": on brand-new repos it can be hours late or not fire at all. A free outside timer that pokes GitHub every 15 minutes fixes this. The built-in schedule stays on as a backup.
+
+1. **Create a token:** GitHub → your profile picture → **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**. Name it `arena-timer`, pick the longest expiration offered, set **Repository access: Only select repositories → Strategy-arena**, and under **Repository permissions** set **Actions: Read and write**. Copy the token.
+2. **Create the timer:** sign up at **https://cron-job.org** (free) → **Create cronjob**:
+   - URL: `https://api.github.com/repos/YOUR-USERNAME/Strategy-arena/actions/workflows/trade.yml/dispatches`
+   - Schedule: **every 15 minutes**
+   - Advanced → Request method: **POST**; Headers: `Authorization: Bearer YOUR_TOKEN`, `Accept: application/vnd.github+json`, `X-GitHub-Api-Version: 2022-11-28`; Request body: `{"ref":"main"}`
+3. Click **Test run**. A new "Trade" run should appear in your Actions tab within a few seconds (cron-job.org shows status 204, which means success).
+
+Off-hours runs finish in seconds without changing anything, so running every 15 minutes around the clock is fine.
+
 ---
 
 ## Working on it in VS Code
