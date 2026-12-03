@@ -7,7 +7,6 @@ on:
   schedule:
     - cron: '7,22,37,52 13-21 * * 1-5'   # every 15 min during US market hours (UTC; covers EST and EDT), off the busy :00 mark
     - cron: '41 */2 * * *'               # heartbeat every 2 hours (weekend deposits, end-of-day snapshot)
-    - cron: '*/10 4-5 * * *'             # TEMPORARY: proves the scheduler is firing; remove once confirmed
   workflow_dispatch:
     inputs:
       force:
